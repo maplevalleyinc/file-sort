@@ -1,4 +1,4 @@
-const { app, BrowserWindow, ipcMain, dialog, shell, protocol, Menu, net } = require("electron");
+const { app, BrowserWindow, ipcMain, dialog, shell, protocol, Menu, net, screen } = require("electron");
 const fs = require("fs");
 const fsp = require("fs/promises");
 const path = require("path");
@@ -108,7 +108,9 @@ function guard(w) {
 function openPdfWindow(loc, rel) {
   const key = loc + ":" + rel, ex = pdfWins.get(key);
   if (ex && !ex.isDestroyed()) { if (ex.isMinimized()) ex.restore(); ex.focus(); return; }
-  const w = new BrowserWindow({ width: 1300, height: 900, show: false, title: path.basename(rel) + " - FileSort", backgroundColor: "#ffffff",
+  // open on the same screen as the FileSort window
+  const area = (win && !win.isDestroyed() ? screen.getDisplayMatching(win.getBounds()) : screen.getPrimaryDisplay()).workArea;
+  const w = new BrowserWindow({ x: area.x + 40, y: area.y + 40, width: Math.min(1300, area.width - 80), height: Math.min(900, area.height - 80), show: false, title: path.basename(rel) + " - FileSort", backgroundColor: "#ffffff",
     icon: path.join(__dirname, "..", "build", "icon.png"), autoHideMenuBar: true, webPreferences: winPrefs() });
   w.setMenuBarVisibility(false);
   w.allowClose = false;
