@@ -117,8 +117,18 @@ function openPdfWindow(loc, rel) {
   w.maximize(); w.show();
   w.loadURL("app://local/ui/index.html#pdf=" + encodeURIComponent(JSON.stringify({ loc, rel })));
   guard(w);
-  // the X asks the PDF screen first, so unsaved marks get the "Save changes?" question
-  w.on("close", e => { if (w.allowClose) return; e.preventDefault(); w.webContents.send("pdf:close-request"); });
+  // the X asks the PDF screen first, so unsaved marks get the "Save changes?" question.
+  // If the PDF screen doesn't answer within a few seconds (stuck or broken), the window closes anyway.
+  w.on("close", e => {
+    if (w.allowClose) return;
+    e.preventDefault();
+    w.closeAcked = false;
+    w.webContents.send("pdf:close-request");
+    clearTimeout(w.ackTimer);
+    w.ackTimer = setTimeout(() => { if (!w.isDestroyed() && !w.closeAcked) { w.allowClose = true; w.close(); } }, 3000);
+  });
+  // once FileSort has asked its own "Save changes?" question, the page's browser-style guard must not block the close
+  w.webContents.on("will-prevent-unload", e => { if (w.allowClose) e.preventDefault(); });
   w.on("closed", () => {
     pdfWins.delete(key);
     const lp = heldLocks.get(key); if (lp) { heldLocks.delete(key); files.unlock(lp, me()).catch(() => {}); }
@@ -126,6 +136,7 @@ function openPdfWindow(loc, rel) {
   pdfWins.set(key, w);
 }
 ipcMain.handle("win:openPdf", (_e, loc, rel) => { try { files.abs(loc, rel); openPdfWindow(loc, rel); return { ok: true, value: true }; } catch (e) { return { ok: false, error: e.message, code: "ERROR" }; } });
+ipcMain.handle("win:closeAck", e => { const w = BrowserWindow.fromWebContents(e.sender); if (w) { w.closeAcked = true; clearTimeout(w.ackTimer); } return { ok: true, value: true }; });
 ipcMain.handle("win:close", e => { const w = BrowserWindow.fromWebContents(e.sender); if (w && w !== win) { w.allowClose = true; w.close(); } return { ok: true, value: true }; });
 
 function buildMenu() {

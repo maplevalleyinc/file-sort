@@ -21,7 +21,7 @@ contextBridge.exposeInMainWorld("dm", {
   showInFolder: (loc, rel) => call("fs:showInFolder", loc, rel),
   openPdf: (loc, rel) => call("win:openPdf", loc, rel),
   closeWindow: () => call("win:close"),
-  onCloseRequest: fn => { const h = () => fn(); ipcRenderer.on("pdf:close-request", h); return () => ipcRenderer.removeListener("pdf:close-request", h); },
+  onCloseRequest: fn => { const h = () => { ipcRenderer.invoke("win:closeAck"); fn(); }; ipcRenderer.on("pdf:close-request", h); return () => ipcRenderer.removeListener("pdf:close-request", h); },
   lock: (loc, rel) => call("lock:take", loc, rel),
   unlock: (loc, rel) => call("lock:release", loc, rel),
   activity: () => call("activity:list"),
