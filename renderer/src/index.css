@@ -1,0 +1,194 @@
+/* Fonts are loaded via <link> in index.html so the browser discovers them
+   immediately; an @import here would chain a render-blocking request behind
+   this stylesheet's own download. */
+@import 'tailwindcss';
+@import 'tw-animate-css';
+@plugin "@tailwindcss/typography";
+
+@custom-variant dark (&:is(.dark *));
+
+@theme inline {
+  --color-background: hsl(var(--background));
+  --color-foreground: hsl(var(--foreground));
+  --color-border: hsl(var(--border));
+  --color-input: hsl(var(--input));
+  --color-ring: hsl(var(--ring));
+
+  --color-card: hsl(var(--card));
+  --color-card-foreground: hsl(var(--card-foreground));
+  --color-card-border: hsl(var(--card-border));
+
+  --color-sidebar: hsl(var(--sidebar));
+  --color-sidebar-foreground: hsl(var(--sidebar-foreground));
+  --color-sidebar-border: hsl(var(--sidebar-border));
+
+  --color-popover: hsl(var(--popover));
+  --color-popover-foreground: hsl(var(--popover-foreground));
+  --color-popover-border: hsl(var(--popover-border));
+
+  --color-primary: hsl(var(--primary));
+  --color-primary-foreground: hsl(var(--primary-foreground));
+
+  --color-secondary: hsl(var(--secondary));
+  --color-secondary-foreground: hsl(var(--secondary-foreground));
+
+  --color-muted: hsl(var(--muted));
+  --color-muted-foreground: hsl(var(--muted-foreground));
+
+  --color-accent: hsl(var(--accent));
+  --color-accent-foreground: hsl(var(--accent-foreground));
+
+  --color-destructive: hsl(var(--destructive));
+  --color-destructive-foreground: hsl(var(--destructive-foreground));
+
+  --font-sans: var(--app-font-sans);
+  --font-mono: var(--app-font-mono);
+
+  --radius-sm: calc(var(--radius) - 4px);
+  --radius-md: calc(var(--radius) - 2px);
+  --radius-lg: var(--radius);
+  --radius-xl: calc(var(--radius) + 4px);
+}
+
+:root {
+  /* Neutral workspace surfaces with restrained blue accents. */
+  --background: 215 30% 97%;
+  --foreground: 222 30% 16%;
+
+  --border: 215 22% 87%;
+  --input: 215 22% 82%;
+  --ring: 215 75% 43%;
+
+  --card: 0 0% 100%;
+  --card-foreground: 222 30% 16%;
+  --card-border: 215 22% 87%;
+
+  --sidebar: 215 28% 95%;
+  --sidebar-deep: 215 60% 29%;
+  --sidebar-foreground: 215 30% 23%;
+  --sidebar-border: 215 22% 85%;
+  --sidebar-active: 214 85% 90%;
+  --brand-accent: 214 85% 90%;
+
+  --folder: 215 55% 43%;
+  --folder-ink: 215 35% 33%;
+
+  /* File-type accents on light neutral surfaces. */
+  --ft-pdf: 4 72% 44%;
+  --ft-image: 284 45% 42%;
+  --ft-sheet: 152 60% 28%;
+  --ft-archive: 30 75% 34%;
+  --ft-media: 334 62% 40%;
+  --ft-code: 200 80% 32%;
+  --ft-doc: 224 70% 42%;
+
+  --popover: 0 0% 100%;
+  --popover-foreground: 222 30% 16%;
+  --popover-border: 215 22% 87%;
+
+  --primary: 215 75% 43%;
+  --primary-foreground: 0 0% 100%;
+
+  --secondary: 214 35% 93%;
+  --secondary-foreground: 215 40% 28%;
+
+  --muted: 215 22% 93%;
+  --muted-foreground: 222 12% 40%;
+
+  --accent: 214 65% 94%;
+  --accent-foreground: 215 50% 30%;
+
+  --destructive: 0 72% 46%;
+  --destructive-foreground: 0 0% 100%;
+
+  --app-font-sans: 'Plus Jakarta Sans', sans-serif;
+  --app-font-mono: 'Space Mono', monospace;
+  --radius: 0.25rem;
+}
+
+.dark {
+  /* Industrial Archival Dark */
+  --background: 220 20% 12%; 
+  --foreground: 40 33% 96%;
+  
+  --border: 220 20% 20%;
+  --input: 220 20% 20%;
+  --ring: 210 100% 50%;
+
+  --card: 220 20% 15%;
+  --card-foreground: 40 33% 96%;
+  --card-border: 220 20% 20%;
+
+  --popover: 220 20% 15%;
+  --popover-foreground: 40 33% 96%;
+  --popover-border: 220 20% 20%;
+
+  --primary: 210 100% 50%; /* Bright Blueprint Blue */
+  --primary-foreground: 0 0% 100%;
+
+  --secondary: 220 20% 20%;
+  --secondary-foreground: 40 33% 96%;
+
+  --muted: 220 20% 20%;
+  --muted-foreground: 220 10% 65%;
+
+  --accent: 220 20% 20%;
+  --accent-foreground: 40 33% 96%;
+
+  --destructive: 0 63% 31%;
+  --destructive-foreground: 0 0% 100%;
+
+  --sidebar: 220 20% 15%;
+  --sidebar-deep: 214 70% 88%;
+  --sidebar-foreground: 215 25% 92%;
+  --sidebar-border: 220 20% 24%;
+  --sidebar-active: 215 45% 28%;
+  --brand-accent: 215 45% 28%;
+  --folder: 214 70% 72%;
+  --folder-ink: 214 50% 80%;
+  --ft-pdf: 4 80% 66%;
+  --ft-image: 284 60% 72%;
+  --ft-sheet: 152 50% 58%;
+  --ft-archive: 34 80% 62%;
+  --ft-media: 334 70% 70%;
+  --ft-code: 200 70% 62%;
+  --ft-doc: 224 80% 72%;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .motion-safe-fade { animation: none !important; }
+}
+@keyframes dm-rise { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } }
+.motion-safe-fade { animation: dm-rise 420ms cubic-bezier(.2,.7,.2,1) both; }
+
+@layer base {
+  * {
+    @apply border-border;
+  }
+  body {
+    @apply font-sans antialiased bg-background text-foreground;
+  }
+  
+  /* Make table rows clickable visually if they are interactive */
+  .table-row-clickable {
+    @apply cursor-pointer transition-colors hover:bg-muted/50;
+  }
+}
+
+/*
+ * Existing Edge installations may keep the window-controls-overlay display
+ * mode until the manifest refreshes. Give that legacy title bar a real drag
+ * region; new installations use Edge's standard draggable standalone frame.
+ */
+@media (display-mode: window-controls-overlay) {
+  body::before {
+    content: "";
+    position: fixed;
+    top: env(titlebar-area-y, 0);
+    left: env(titlebar-area-x, 0);
+    width: env(titlebar-area-width, 100%);
+    height: env(titlebar-area-height, 32px);
+    z-index: 9999;
+    -webkit-app-region: drag;
+  }
+}
