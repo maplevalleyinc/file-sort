@@ -586,10 +586,6 @@ function PdfPageCanvas({
     start: Point,
     end: Point,
   ): HighlightQuad[] => {
-    const startHit = findNearestTextSegment(start);
-    const endHit = findNearestTextSegment(end);
-    if (!startHit || !endHit) return [];
-
     if (!viewport) return [];
 
     const mergeRowSegments = (
@@ -655,70 +651,24 @@ function PdfPageCanvas({
       return { points: polygonPoints, pdfPoints };
     };
 
-    if (startHit.rowIndex === endHit.rowIndex) {
-      const row = textRows[startHit.rowIndex];
-      const first = Math.min(startHit.segmentIndex, endHit.segmentIndex);
-      const last = Math.max(startHit.segmentIndex, endHit.segmentIndex);
-      const merged = mergeRowSegments(
-        row,
-        row.segments.slice(first, last + 1),
-      );
-      return merged ? [merged] : [];
-    }
-
-    const firstHit =
-      startHit.rowIndex < endHit.rowIndex ? startHit : endHit;
-    const lastHit =
-      startHit.rowIndex < endHit.rowIndex ? endHit : startHit;
-    const referenceBaseline = textRows[firstHit.rowIndex].baseline;
-    const getSegmentRange = (prepared: PreparedTextSegment) => {
-      const projections = prepared.segment.quad.points.map(
-        point =>
-          point.x * referenceBaseline.x + point.y * referenceBaseline.y,
-      );
-      return {
-        minimum: Math.min(...projections),
-        maximum: Math.max(...projections),
-      };
-    };
-    const startRange = getSegmentRange(
-      textRows[startHit.rowIndex].segments[startHit.segmentIndex],
-    );
-    const endRange = getSegmentRange(
-      textRows[endHit.rowIndex].segments[endHit.segmentIndex],
-    );
-    const startProjection =
-      start.x * referenceBaseline.x + start.y * referenceBaseline.y;
-    const endProjection =
-      end.x * referenceBaseline.x + end.y * referenceBaseline.y;
-    const selectionCorridor = {
-      minimum: Math.min(
-        startProjection,
-        endProjection,
-        startRange.minimum,
-        endRange.minimum,
-      ),
-      maximum: Math.max(
-        startProjection,
-        endProjection,
-        startRange.maximum,
-        endRange.maximum,
-      ),
-    };
+    // Box selection: only the characters whose middle is inside the rectangle
+    // dragged with the mouse, so the highlight never runs on into the next table.
+    const left = Math.min(start.x, end.x);
+    const right = Math.max(start.x, end.x);
+    const top = Math.min(start.y, end.y);
+    const bottom = Math.max(start.y, end.y);
     const quads: HighlightQuad[] = [];
-    for (
-      let rowIndex = firstHit.rowIndex;
-      rowIndex <= lastHit.rowIndex;
-      rowIndex += 1
-    ) {
-      const row = textRows[rowIndex];
-      const selected = row.segments.filter(prepared => {
-        const range = getSegmentRange(prepared);
-        return (
-          range.maximum >= selectionCorridor.minimum &&
-          range.minimum <= selectionCorridor.maximum
-        );
-      });
+    for (const row of textRows) {
+      // a line counts once the box reaches close to its middle (forgiving for a thin, one-line drag)
+      const reach = row.height * 0.35;
+      const selected = row.segments.filter(prepared =>
+        prepared.center.x >= left &&
+        prepared.center.x <= right &&
+        prepared.center.y >= top - reach &&
+        prepared.center.y <= bottom + reach,
+      );
+      if (!selected.length) continue;
+      // keep each run of neighbouring characters together; separate runs (other cells) get their own mark
       const merged = mergeRowSegments(row, selected);
       if (merged) quads.push(merged);
     }
