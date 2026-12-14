@@ -28,7 +28,7 @@ function loadPdfEngine(): Promise<PdfEngineModule> {
  * never served; they simply age out via the LRU prune.
  */
 
-const THUMBNAIL_WIDTH = 320;
+const THUMBNAIL_WIDTH = 480;
 const MAX_CONCURRENT_RENDERS = 2;
 const MAX_CACHED_THUMBNAILS = 80;
 const MAX_PERSISTED_THUMBNAILS = 300;
@@ -185,6 +185,15 @@ function evictOverflow(): void {
   }
 }
 
+// how many pages each PDF has, noted while its thumbnail is drawn
+function rememberPages(key: string, blob: Blob) {
+  const n = (blob as Blob & { pages?: number }).pages;
+  if (n) try { localStorage.setItem("dm:pages:" + key, String(n)); } catch { /* not important */ }
+}
+export function cachedPageCount(fileId: string, revision: string | null): number | null {
+  try { const v = localStorage.getItem(`dm:pages:${fileId}@${revision ?? "current"}`); return v ? +v : null; } catch { return null; }
+}
+
 export function getPdfThumbnail(
   fileId: string,
   revision: string | null,
@@ -218,6 +227,7 @@ export function getPdfThumbnail(
         const { fetchPdfBytes, renderPdfFirstPageBlob } = await loadPdfEngine();
         const bytes = await fetchPdfBytes(previewUrl);
         const blob = await renderPdfFirstPageBlob(bytes, THUMBNAIL_WIDTH);
+        rememberPages(key, blob);
         if (persistable) {
           persistThumbnail(key, blob);
         }

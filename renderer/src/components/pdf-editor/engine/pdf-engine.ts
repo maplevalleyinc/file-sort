@@ -157,6 +157,7 @@ export async function renderPdfFirstPageBlob(
       canvas.toBlob(resolve, 'image/jpeg', 0.85),
     );
     if (!blob) throw new Error('Thumbnail encoding failed');
+    (blob as Blob & { pages?: number }).pages = proxy.numPages;
     return blob;
   } finally {
     try {

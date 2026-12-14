@@ -75,11 +75,11 @@ export default function ScansPage() {
           : !files ? <div className="flex justify-center pt-20"><Loader2 className="h-7 w-7 animate-spin text-primary" /></div>
           : !files.length ? <div className="mx-auto mt-20 max-w-md text-center"><ScanLine className="mx-auto mb-3 h-10 w-10 text-muted-foreground" /><p className="font-semibold">All filed</p><p className="mt-1 text-sm text-muted-foreground">New scans show up here as soon as ScanSnap saves them.</p></div>
           : (
-            <div className="grid grid-cols-[repeat(auto-fill,minmax(170px,1fr))] gap-4">
+            <div className="grid grid-cols-[repeat(auto-fill,minmax(190px,1fr))] gap-3">
               {files.map(f => { const i = sel.indexOf(f.name); return (
                 <div key={f.name} className="flex flex-col gap-1.5">
                   <FileTile loc="scan" rel={f.name} f={f} selected={i >= 0} order={i >= 0 ? i + 1 : undefined} dragRels={() => sel.includes(f.name) ? sel : [f.name]}
-                    sub={`${fmtDate(f.mtime)} · ${fmtSize(f.size)}`}
+                    sub={fmtDate(f.mtime)}
                     onClick={e => { if (e.ctrlKey || e.shiftKey || sel.length) toggle(f.name); else ops.open("scan", f.name); }}
                     onContext={e => menu.open(e, menuFor(f.name))} />
                   <div className="flex gap-1">

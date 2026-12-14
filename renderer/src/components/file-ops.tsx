@@ -30,7 +30,7 @@ export function useFileOps(onDone: () => void) {
 
   const ops = {
     open(loc: Loc, rel: string) {
-      if (isPdf(rel)) go({ page: "edit", loc, rel, back: route });
+      if (isPdf(rel)) dm.openPdf(loc, rel).catch(e => toast({ title: "Couldn't open it", description: errText(e), variant: "destructive" }));
       else dm.openExternal(loc, rel).catch(e => toast({ title: "Couldn't open it", description: errText(e), variant: "destructive" }));
     },
     openOutside(loc: Loc, rel: string) { dm.openExternal(loc, rel).catch(e => toast({ title: "Couldn't open it", description: errText(e), variant: "destructive" })); },

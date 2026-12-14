@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from "react";
-import { ArrowLeft, ExternalLink, Loader2, Lock, ShieldCheck } from "lucide-react";
+import { ArrowLeft, ExternalLink, Loader2, Lock, ShieldCheck, X } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { PdfEditor } from "@/components/pdf-editor/PdfEditor";
 import type { PdfEditorHandle } from "@/components/pdf-editor/types";
@@ -10,7 +10,7 @@ import { baseName, dm, errText, fileUrl, parentOf, type Loc } from "@/lib/dm";
 
 // Open a PDF: take the edit lock if nobody else has it, otherwise show it read-only.
 // Saving only goes through if the file is still the version that was opened.
-export default function EditorPage({ loc, rel, back }: { loc: Loc; rel: string; back: Route }) {
+export default function EditorPage({ loc, rel, back, standalone }: { loc: Loc; rel: string; back: Route; standalone?: boolean }) {
   const { go } = useNav();
   const { cfg } = useCfg();
   const { toast } = useToast();
@@ -55,7 +55,14 @@ export default function EditorPage({ loc, rel, back }: { loc: Loc; rel: string; 
     return () => clearInterval(t);
   }, [mode, loc, rel, lockedBy, toast]);
 
-  const leave = useCallback(async () => { if (locked.current) { locked.current = false; await dm.unlock(loc, rel); } go(back); }, [back, go, loc, rel]);
+  const leave = useCallback(async () => {
+    if (locked.current) { locked.current = false; await dm.unlock(loc, rel); }
+    if (standalone) await dm.closeWindow(); else go(back);
+  }, [back, go, loc, rel, standalone]);
+  // the window's X: ask about unsaved marks first, then close just this PDF
+  const leaveRef = useRef(leave); leaveRef.current = leave;
+  useEffect(() => { document.title = `${name} - FileSort`; }, [name]);
+  useEffect(() => dm.onCloseRequest(() => { if (editorRef.current) editorRef.current.requestClose(); else void leaveRef.current(); }), []);
 
   const saveCopy = async (file: File) => {
     const stem = name.replace(/\.pdf$/i, "");
@@ -97,7 +104,7 @@ export default function EditorPage({ loc, rel, back }: { loc: Loc; rel: string; 
       <div className="max-w-md rounded-lg border bg-card p-6 text-center shadow-sm">
         <h1 className="text-lg font-semibold">This PDF can't be opened</h1>
         <p className="mt-2 text-sm text-muted-foreground">{err}</p>
-        <Button className="mt-5" onClick={() => go(back)}>Back</Button>
+        <Button className="mt-5" onClick={() => void leave()}>{standalone ? "Close" : "Back"}</Button>
       </div>
     </div>
   );
@@ -106,7 +113,7 @@ export default function EditorPage({ loc, rel, back }: { loc: Loc; rel: string; 
   return (
     <div className="flex h-[100dvh] flex-col bg-background">
       <header className="flex h-14 shrink-0 items-center gap-3 border-b bg-card px-3 shadow-sm">
-        <Button variant="ghost" size="sm" onClick={() => editorRef.current ? editorRef.current.requestClose() : void leave()}><ArrowLeft className="mr-1.5 h-4 w-4" />Back</Button>
+        <Button variant="ghost" size="sm" onClick={() => editorRef.current ? editorRef.current.requestClose() : void leave()}>{standalone ? <><X className="mr-1.5 h-4 w-4" />Close</> : <><ArrowLeft className="mr-1.5 h-4 w-4" />Back</>}</Button>
         <div className="min-w-0 flex-1">
           <div className="truncate font-semibold">{name}</div>
           <div className="truncate text-xs text-muted-foreground">{loc === "scan" ? "Scan inbox" : cfg.rootName}{parentOf(rel) ? " › " + parentOf(rel).split("/").join(" › ") : ""}</div>

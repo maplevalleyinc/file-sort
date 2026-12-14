@@ -16,6 +16,7 @@ type Bridge = {
   list(loc: Loc, rel: string): Promise<Listing>;
   folders(loc: Loc, rel: string): Promise<{ name: string }[]>;
   stat(loc: Loc, rel: string): Promise<{ size: number; mtime: number; rev: string; hash: string }>;
+  pages(loc: Loc, rel: string, rev: string): Promise<number | null>;
   save(loc: Loc, rel: string, bytes: Uint8Array, hash: string): Promise<{ size: number; mtime: number; rev: string; hash: string }>;
   create(loc: Loc, relDir: string, name: string, bytes: Uint8Array, why?: string): Promise<{ name: string; rel: string }>;
   mkdir(loc: Loc, relDir: string, name: string): Promise<{ name: string; rel: string }>;
@@ -26,6 +27,9 @@ type Bridge = {
   importFiles(files: FileList | File[], loc: Loc, relDir: string): Promise<{ done: string[]; skipped: string[] }>;
   openExternal(loc: Loc, rel: string): Promise<boolean>;
   showInFolder(loc: Loc, rel: string): Promise<boolean>;
+  openPdf(loc: Loc, rel: string): Promise<boolean>;
+  closeWindow(): Promise<boolean>;
+  onCloseRequest(fn: () => void): () => void;
   lock(loc: Loc, rel: string): Promise<{ ok: boolean; by?: string; at?: string }>;
   unlock(loc: Loc, rel: string): Promise<boolean>;
   activity(): Promise<ActivityEntry[]>;

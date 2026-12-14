@@ -14,6 +14,9 @@ import SettingsPage from "@/pages/settings";
 import { CfgContext } from "@/lib/cfg";
 import { UpdateBanner } from "@/components/update-banner";
 
+// a PDF window: "#pdf={loc, rel}"
+const pdfTarget = (() => { try { const m = /^#pdf=(.+)$/.exec(location.hash); return m ? JSON.parse(decodeURIComponent(m[1])) as { loc: "root" | "scan"; rel: string } : null; } catch { return null; } })();
+
 export default function App() {
   const [cfg, setCfg] = useState<Cfg | null | undefined>(undefined);
   const [route, setRoute] = useState<Route>(() => {
@@ -25,7 +28,8 @@ export default function App() {
 
   if (cfg === undefined) return null;
   let body;
-  if (!cfg) body = <SetupPage onDone={reloadCfg} />;
+  if (cfg && pdfTarget) body = <EditorPage loc={pdfTarget.loc} rel={pdfTarget.rel} back={{ page: "docs" }} standalone />;
+  else if (!cfg) body = <SetupPage onDone={reloadCfg} />;
   else if (route.page === "edit") body = <EditorPage key={route.loc + route.rel} loc={route.loc} rel={route.rel} back={route.back} />;
   else if (route.page === "blank") body = <BlankPage folder={route.folder} back={route.back} />;
   else body = (

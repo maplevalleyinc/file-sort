@@ -25,6 +25,7 @@ let cfg = readCfg();
 let win = null, index = null, watchers = [];
 const files = new Files(() => cfg);
 const heldLocks = new Map();
+let quitting = false;
 const updater = createUpdater({ repo: "maplevalleyinc/file-sort", onStatus: s => send("update:status", s) });     // "loc:rel" -> lock file path
 
 function readCfg() { try { return JSON.parse(fs.readFileSync(CONFIG(), "utf8")); } catch (e) { return null; } }
@@ -87,8 +88,44 @@ function createWindow() {
   win.loadURL("app://local/ui/index.html");
   win.webContents.setWindowOpenHandler(({ url }) => { if (/^https?:/.test(url)) shell.openExternal(url); return { action: "deny" }; });
   win.webContents.on("will-navigate", (e, url) => { if (!url.startsWith("app://local/")) e.preventDefault(); });
-  win.on("closed", () => { win = null; });
+  win.on("close", e => {
+    const open = [...pdfWins.values()].filter(w => !w.isDestroyed());
+    if (!open.length || quitting) return;
+    const r = dialog.showMessageBoxSync(win, { type: "question", buttons: ["Keep working", "Close everything"], defaultId: 0, cancelId: 0, title: "FileSort",
+      message: `${open.length} PDF${open.length > 1 ? "s are" : " is"} still open.`, detail: "Close everything? Marks you haven't saved can be brought back the next time you open that PDF." });
+    if (r === 0) { e.preventDefault(); open[0].focus(); return; }
+    for (const w of open) { w.allowClose = true; w.close(); }
+  });
+  win.on("closed", () => { win = null; for (const w of pdfWins.values()) if (!w.isDestroyed()) { w.allowClose = true; w.close(); } });
 }
+// ---------- each PDF opens in its own window; its X closes only that PDF ----------
+const pdfWins = new Map();   // "loc:rel" -> window
+const winPrefs = () => ({ preload: path.join(__dirname, "preload.js"), contextIsolation: true, sandbox: true });
+function guard(w) {
+  w.webContents.setWindowOpenHandler(({ url }) => { if (/^https?:/.test(url)) shell.openExternal(url); return { action: "deny" }; });
+  w.webContents.on("will-navigate", (e, url) => { if (!url.startsWith("app://local/")) e.preventDefault(); });
+}
+function openPdfWindow(loc, rel) {
+  const key = loc + ":" + rel, ex = pdfWins.get(key);
+  if (ex && !ex.isDestroyed()) { if (ex.isMinimized()) ex.restore(); ex.focus(); return; }
+  const w = new BrowserWindow({ width: 1300, height: 900, show: false, title: path.basename(rel) + " - FileSort", backgroundColor: "#ffffff",
+    icon: path.join(__dirname, "..", "build", "icon.png"), autoHideMenuBar: true, webPreferences: winPrefs() });
+  w.setMenuBarVisibility(false);
+  w.allowClose = false;
+  w.maximize(); w.show();
+  w.loadURL("app://local/ui/index.html#pdf=" + encodeURIComponent(JSON.stringify({ loc, rel })));
+  guard(w);
+  // the X asks the PDF screen first, so unsaved marks get the "Save changes?" question
+  w.on("close", e => { if (w.allowClose) return; e.preventDefault(); w.webContents.send("pdf:close-request"); });
+  w.on("closed", () => {
+    pdfWins.delete(key);
+    const lp = heldLocks.get(key); if (lp) { heldLocks.delete(key); files.unlock(lp, me()).catch(() => {}); }
+  });
+  pdfWins.set(key, w);
+}
+ipcMain.handle("win:openPdf", (_e, loc, rel) => { try { files.abs(loc, rel); openPdfWindow(loc, rel); return { ok: true, value: true }; } catch (e) { return { ok: false, error: e.message, code: "ERROR" }; } });
+ipcMain.handle("win:close", e => { const w = BrowserWindow.fromWebContents(e.sender); if (w && w !== win) { w.allowClose = true; w.close(); } return { ok: true, value: true }; });
+
 function buildMenu() {
   Menu.setApplicationMenu(Menu.buildFromTemplate([
     { label: "File", submenu: [
@@ -167,6 +204,20 @@ H("cfg:save", c => {
 
 H("fs:list", (loc, rel) => files.list(loc, rel));
 H("fs:stat", (loc, rel) => files.stat(loc, rel));
+const pageCache = new Map();
+H("fs:pages", async (loc, rel, rev) => {
+  const k = loc + ":" + rel + "@" + rev;
+  if (pageCache.has(k)) return pageCache.get(k);
+  let n = null;
+  try {
+    const t = (await fsp.readFile(files.abs(loc, rel))).toString("latin1");
+    const counts = [...t.matchAll(/\/Type\s*\/Pages\b[^>]*?\/Count\s+(\d+)|\/Count\s+(\d+)[^>]*?\/Type\s*\/Pages\b/g)].map(m => +(m[1] || m[2]));
+    n = counts.length ? Math.max(...counts) : ((t.match(/\/Type\s*\/Page\b(?!s)/g) || []).length || null);
+  } catch (e) {}
+  if (pageCache.size > 5000) pageCache.clear();
+  pageCache.set(k, n);
+  return n;
+});
 H("fs:save", async (loc, rel, bytes, expectedHash) => { const r = await files.save(loc, rel, bytes, expectedHash); logActivity("Saved", label(loc, rel)); return r; });
 H("fs:create", async (loc, relDir, name, bytes, why) => { const r = await files.create(loc, relDir, name, bytes); logActivity(why || "Created", label(loc, r.rel)); return r; });
 H("fs:mkdir", async (loc, relDir, name) => { const r = await files.mkdir(loc, relDir, name); logActivity("New folder", label(loc, r.rel)); return r; });
@@ -201,12 +252,11 @@ function startIndex() {
 
 async function releaseAll() { for (const lp of heldLocks.values()) await files.unlock(lp, me()); heldLocks.clear(); }
 
-app.on("second-instance", () => { if (win) { if (win.isMinimized()) win.restore(); win.focus(); } });
+app.on("second-instance", () => { if (!win) { createWindow(); return; } if (win) { if (win.isMinimized()) win.restore(); win.focus(); } });
 app.whenReady().then(() => {
   registerProtocol(); buildMenu(); createWindow(); updater.start();
   if (cfg && cfg.root) { startWatching(); startIndex(); }
 });
-let quitting = false;
-app.on("before-quit", e => { if (quitting) return; e.preventDefault(); quitting = true; if (index) index.close(); releaseAll().finally(() => app.quit()); });
+app.on("before-quit", e => { if (quitting) return; e.preventDefault(); quitting = true; for (const w of pdfWins.values()) if (!w.isDestroyed()) w.allowClose = true; if (index) index.close(); releaseAll().finally(() => app.quit()); });
 app.on("window-all-closed", () => app.quit());
 

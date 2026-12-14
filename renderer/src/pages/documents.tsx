@@ -176,10 +176,10 @@ export default function DocumentsPage({ folder }: { folder: string }) {
             <div className="mx-auto mt-16 max-w-md text-center text-muted-foreground">{q ? `No files in this folder match “${q}”. Try Everywhere to search all folders and inside PDFs.` : list.folders.length ? "No files in this folder. Its subfolders are in the list on the left." : "This folder is empty. Drag files here from Explorer, or use Add files."}</div>
           ) : (
             <div className="space-y-5">
-              <div className="grid grid-cols-[repeat(auto-fill,minmax(150px,1fr))] gap-4">
+              <div className="grid grid-cols-[repeat(auto-fill,minmax(190px,1fr))] gap-3">
                 {visible.files.map(f => { const rel = joinRel(folder, f.name); const i = sel.indexOf(rel); return (
                   <FileTile key={rel} loc="root" rel={rel} f={f} selected={i >= 0} order={i >= 0 ? i + 1 : undefined} dragRels={dragRels(rel)}
-                    sub={`${fmtSize(f.size)} · ${fmtDate(f.mtime)}`}
+                    sub={fmtDate(f.mtime)}
                     onClick={e => click(rel, e, () => ops.open("root", rel))}
                     onContext={e => menu.open(e, fileMenu(rel, false))} />); })}
               </div>
