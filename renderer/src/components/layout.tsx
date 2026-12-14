@@ -1,10 +1,11 @@
 import { ReactNode, useEffect, useState } from "react";
-import { Activity, FileText, Files, ScanLine, Settings } from "lucide-react";
+import { Activity, Files, ScanLine, Settings } from "lucide-react";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 import { cn } from "@/lib/utils";
 import { useNav, type Route } from "@/lib/nav";
 import { useCfg } from "@/lib/cfg";
 import { dm, isPdf, useFsChanged } from "@/lib/dm";
+import logo from "@/assets/logo.png";
 
 // how many PDFs are waiting in the scanner folder, for the badge on Scan inbox
 export function useScanCount() {
@@ -30,8 +31,8 @@ export function AppLayout({ children }: { children: ReactNode }) {
     <div className="flex h-[100dvh] w-full overflow-hidden bg-background">
       <div className="z-20 flex h-full w-16 shrink-0 flex-col items-center justify-between border-r border-sidebar-border bg-sidebar py-4 text-sidebar-foreground shadow-sm">
         <div className="flex w-full flex-col items-center gap-6">
-          <button onClick={() => go({ page: "docs", folder: "" })} className="flex h-10 w-10 items-center justify-center rounded-xl bg-[hsl(var(--brand-accent))] text-[hsl(var(--sidebar-deep))] shadow-sm" title="FileSort">
-            <FileText className="h-5 w-5" />
+          <button onClick={() => go({ page: "docs", folder: "" })} className="h-11 w-11" title="FileSort">
+            <img src={logo} alt="FileSort" className="h-11 w-11" draggable={false} />
           </button>
           <nav className="mt-4 flex w-full flex-col gap-3 px-2">
             {items.map(it => {

@@ -1,9 +1,10 @@
 import { useEffect, useState } from "react";
-import { FileText, FolderOpen, ScanLine } from "lucide-react";
+import { FolderOpen, ScanLine } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { dm, errText } from "@/lib/dm";
+import logo from "@/assets/logo.png";
 
 // First run on each computer: who you are, which folder to show, and (optionally) where ScanSnap saves
 export function FolderSettings({ initial, submitLabel, onDone }: { initial?: { name: string; root: string | null; scanFolder: string | null }; submitLabel: string; onDone: () => void | Promise<void> }) {
@@ -54,7 +55,7 @@ export default function SetupPage({ onDone }: { onDone: () => Promise<void> }) {
     <div className="h-[100dvh] overflow-auto bg-background">
       <div className="mx-auto max-w-2xl px-6 py-10">
         <div className="mb-6 flex items-center gap-3">
-          <div className="flex h-11 w-11 items-center justify-center rounded-xl bg-primary text-primary-foreground"><FileText className="h-6 w-6" /></div>
+          <img src={logo} alt="" className="h-12 w-12" />
           <div><h1 className="text-2xl font-bold">Set up FileSort</h1><p className="text-sm text-muted-foreground">This is saved on this computer only. You can change it later in Settings.</p></div>
         </div>
         <FolderSettings submitLabel="Open my documents" onDone={onDone} />
