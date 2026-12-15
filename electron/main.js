@@ -36,7 +36,42 @@ const isDir = p => { try { return fs.statSync(p).isDirectory(); } catch (e) { re
 const slugId = s => String(s).toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "") || "me";
 
 // ---------- activity log: one file per person in the documents folder, so two computers never write the same file ----------
-function activityDir() { return path.join(cfg.root, ".docmanager", "activity"); }
+// The activity list lives in Dropbox (so both computers share it) but not inside the documents folder:
+// one level up, in a hidden ".filesort" folder. If that spot can't be written, it falls back to a hidden
+// ".docmanager" folder inside the documents folder, as before.
+let actDir = null, actWatcher = null;
+const hideOnWindows = p => { if (process.platform === "win32") require("child_process").execFile("attrib", ["+h", p], () => {}); };
+function chooseActivityDir() {
+  actDir = null;
+  if (!cfg || !cfg.root) return;
+  const root = path.resolve(cfg.root), old = path.join(root, ".docmanager", "activity"), parent = path.dirname(root);
+  let dir = old;
+  if (parent !== root) {
+    const cand = path.join(parent, ".filesort", "activity", path.basename(root).replace(/[^\w .-]+/g, "_"));
+    try {
+      fs.mkdirSync(cand, { recursive: true });
+      const t = path.join(cand, ".write-test"); fs.writeFileSync(t, "x"); fs.unlinkSync(t);
+      dir = cand; hideOnWindows(path.join(parent, ".filesort"));
+    } catch (e) {}
+  }
+  if (dir !== old) {
+    // bring along what's already been logged, then remove the old folder from the documents folder
+    try {
+      for (const n of fs.readdirSync(old)) {
+        const from = path.join(old, n), to = path.join(dir, n);
+        try { if (fs.existsSync(to)) { fs.appendFileSync(to, fs.readFileSync(from)); fs.unlinkSync(from); } else fs.renameSync(from, to); } catch (e) {}
+      }
+    } catch (e) {}
+    try { if (fs.existsSync(path.join(root, ".docmanager"))) fs.rmSync(path.join(root, ".docmanager"), { recursive: true, force: true }); } catch (e) {}
+  } else {
+    try { fs.mkdirSync(old, { recursive: true }); hideOnWindows(path.join(root, ".docmanager")); } catch (e) {}
+  }
+  actDir = dir;
+  // the other computer's activity shows up here as Dropbox brings it in
+  try { if (actWatcher) actWatcher.close(); } catch (e) {}
+  try { actWatcher = fs.watch(actDir, () => send("fs:changed", { loc: "root", dirs: [".docmanager/activity"] })); actWatcher.on("error", () => {}); } catch (e) {}
+}
+function activityDir() { if (!actDir) chooseActivityDir(); return actDir || path.join(cfg.root, ".docmanager", "activity"); }
 async function logActivity(action, file, detail) {
   if (!cfg || !cfg.root) return;
   try {
@@ -211,6 +246,7 @@ H("cfg:save", c => {
   const rootChanged = !cfg || cfg.root !== c.root;
   writeCfg({ name, id: (cfg && cfg.name === name && cfg.id) || slugId(name) + "-" + Math.random().toString(36).slice(2, 6), root: c.root, scanFolder: c.scanFolder || null });
   startWatching();
+  chooseActivityDir();
   if (rootChanged || !index) startIndex();
   return true;
 });
@@ -268,7 +304,7 @@ async function releaseAll() { for (const lp of heldLocks.values()) await files.u
 app.on("second-instance", () => { if (!win) { createWindow(); return; } if (win) { if (win.isMinimized()) win.restore(); win.focus(); } });
 app.whenReady().then(() => {
   registerProtocol(); buildMenu(); createWindow(); updater.start();
-  if (cfg && cfg.root) { startWatching(); startIndex(); }
+  if (cfg && cfg.root) { startWatching(); startIndex(); chooseActivityDir(); }
 });
 app.on("before-quit", e => { if (quitting) return; e.preventDefault(); quitting = true; for (const w of pdfWins.values()) if (!w.isDestroyed()) w.allowClose = true; if (index) index.close(); releaseAll().finally(() => app.quit()); });
 app.on("window-all-closed", () => app.quit());
