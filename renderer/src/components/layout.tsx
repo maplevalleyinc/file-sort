@@ -1,5 +1,6 @@
 import { ReactNode, useEffect, useState } from "react";
-import { Activity, Files, ScanLine, Settings } from "lucide-react";
+import { Activity, Files, RefreshCw, ScanLine, Settings } from "lucide-react";
+import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuLabel, DropdownMenuSeparator, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 import { cn } from "@/lib/utils";
 import { useNav, type Route } from "@/lib/nav";
@@ -21,11 +22,9 @@ export function AppLayout({ children }: { children: ReactNode }) {
   const { route, go } = useNav();
   const { cfg } = useCfg();
   const scans = useScanCount();
+  // only Documents on the rail; Activity, Settings (and the Scan inbox, if a scanner folder is set) are in the menu under your initial
   const items: { name: string; page: Route["page"]; icon: typeof Files; badge?: number; to: Route }[] = [
     { name: "Documents", page: "docs", icon: Files, to: { page: "docs", folder: sessionFolder() } },
-    { name: "Scan inbox", page: "scans", icon: ScanLine, badge: scans, to: { page: "scans" } },
-    { name: "Activity", page: "activity", icon: Activity, to: { page: "activity" } },
-    { name: "Settings", page: "settings", icon: Settings, to: { page: "settings" } },
   ];
   return (
     <div className="flex h-[100dvh] w-full overflow-hidden bg-background">
@@ -52,12 +51,29 @@ export function AppLayout({ children }: { children: ReactNode }) {
             })}
           </nav>
         </div>
-        <Tooltip delayDuration={0}>
-          <TooltipTrigger asChild>
-            <div className="flex h-9 w-9 items-center justify-center rounded-full bg-[hsl(var(--brand-accent))] text-sm font-bold text-[hsl(var(--sidebar-deep))]">{(cfg.name || "?").charAt(0).toUpperCase()}</div>
-          </TooltipTrigger>
-          <TooltipContent side="right" sideOffset={12}>{cfg.name} · {cfg.rootName}</TooltipContent>
-        </Tooltip>
+        <DropdownMenu>
+          <DropdownMenuTrigger asChild>
+            <button className={cn("relative flex h-10 w-10 items-center justify-center rounded-full bg-[hsl(var(--brand-accent))] text-sm font-bold text-[hsl(var(--sidebar-deep))] shadow-sm outline-none ring-offset-2 transition hover:ring-2 hover:ring-primary/40 focus-visible:ring-2 focus-visible:ring-primary",
+              ["activity", "settings", "scans"].includes(route.page) && "ring-2 ring-primary")} title={cfg.name}>
+              {(cfg.name || "?").charAt(0).toUpperCase()}
+              {!!scans && cfg.scanFolder && <span className="absolute -right-1 -top-1 min-w-5 rounded-full bg-orange-500 px-1 text-center text-[11px] font-bold leading-5 text-white">{scans > 99 ? "99+" : scans}</span>}
+            </button>
+          </DropdownMenuTrigger>
+          <DropdownMenuContent side="right" align="end" sideOffset={12} className="w-60">
+            <DropdownMenuLabel className="font-normal">
+              <div className="font-semibold">{cfg.name}</div>
+              <div className="truncate text-xs text-muted-foreground">{cfg.rootName}</div>
+            </DropdownMenuLabel>
+            <DropdownMenuSeparator />
+            {cfg.scanFolder && (
+              <DropdownMenuItem onSelect={() => go({ page: "scans" })}><ScanLine className="mr-2 h-4 w-4" />Scan inbox{scans ? <span className="ml-auto rounded-full bg-orange-500 px-1.5 text-[11px] font-bold text-white">{scans}</span> : null}</DropdownMenuItem>
+            )}
+            <DropdownMenuItem onSelect={() => go({ page: "activity" })}><Activity className="mr-2 h-4 w-4" />Activity</DropdownMenuItem>
+            <DropdownMenuItem onSelect={() => go({ page: "settings" })}><Settings className="mr-2 h-4 w-4" />Settings</DropdownMenuItem>
+            <DropdownMenuSeparator />
+            <DropdownMenuItem onSelect={() => void dm.checkUpdate()}><RefreshCw className="mr-2 h-4 w-4" />Check for updates</DropdownMenuItem>
+          </DropdownMenuContent>
+        </DropdownMenu>
       </div>
       <main className="flex min-w-0 flex-1 flex-col overflow-hidden">{children}</main>
     </div>

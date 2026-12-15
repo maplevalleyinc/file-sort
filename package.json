@@ -1,7 +1,7 @@
 {
  "name": "filesort",
  "productName": "FileSort",
- "version": "1.1.5",
+ "version": "1.1.6",
  "description": "FileSort: documents in Dropbox, PDF editor, scan inbox and search",
  "author": "FileSort",
  "main": "electron/main.js",
