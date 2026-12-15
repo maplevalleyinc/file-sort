@@ -1,4 +1,4 @@
-const { app, BrowserWindow, ipcMain, dialog, shell, protocol, Menu, net, screen } = require("electron");
+const { app, BrowserWindow, ipcMain, dialog, shell, protocol, Menu, net, screen, nativeTheme } = require("electron");
 const fs = require("fs");
 const fsp = require("fs/promises");
 const path = require("path");
@@ -288,6 +288,7 @@ H("lock:release", async (loc, rel) => { const k = loc + ":" + rel, lp = heldLock
 setInterval(() => { for (const lp of heldLocks.values()) files.writeLock(lp, me()).catch(() => {}); }, 25000);
 
 H("activity:list", () => readActivity());
+H("theme:set", t => { nativeTheme.themeSource = t === "light" || t === "dark" ? t : "system"; for (const w of BrowserWindow.getAllWindows()) w.setBackgroundColor(nativeTheme.shouldUseDarkColors ? "#181c24" : "#f5f6f4"); return true; });
 H("update:check", () => updater.check(true));
 H("update:install", () => updater.install());
 H("search:query", (q, folder) => index ? index.search(q, folder) : []);

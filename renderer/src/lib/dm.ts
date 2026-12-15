@@ -33,6 +33,7 @@ type Bridge = {
   lock(loc: Loc, rel: string): Promise<{ ok: boolean; by?: string; at?: string }>;
   unlock(loc: Loc, rel: string): Promise<boolean>;
   activity(): Promise<ActivityEntry[]>;
+  setTheme(t: "light" | "dark" | "system"): Promise<boolean>;
   search(q: string, folder?: string): Promise<SearchHit[]>;
   searchStatus(): Promise<SearchStatus>;
   onChanged(fn: (m: { loc: Loc; dirs: string[] }) => void): () => void;

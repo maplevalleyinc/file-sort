@@ -6,7 +6,6 @@ import { NavContext, type Route } from "@/lib/nav";
 import { AppLayout } from "@/components/layout";
 import SetupPage from "@/pages/setup";
 import DocumentsPage from "@/pages/documents";
-import ScansPage from "@/pages/scans";
 import EditorPage from "@/pages/editor";
 import BlankPage from "@/pages/blank";
 import ActivityPage from "@/pages/activity";
@@ -35,9 +34,8 @@ export default function App() {
   else body = (
     <AppLayout>
       {route.page === "docs" && <DocumentsPage folder={route.folder || ""} />}
-      {route.page === "scans" && <ScansPage />}
       {route.page === "activity" && <ActivityPage />}
-      {route.page === "settings" && <SettingsPage onSaved={reloadCfg} />}
+      {route.page === "settings" && <SettingsPage key={cfg.root + cfg.name} onSaved={reloadCfg} />}
     </AppLayout>
   );
   return (

@@ -71,13 +71,13 @@ export function FileTile({ loc, rel, f, selected, order, onClick, onDoubleClick,
   const stem = f.name.replace(/\.[^.]+$/, "");
   return (
     <div
-      className={cn("group relative flex cursor-pointer flex-col rounded-xl p-2 transition-colors hover:bg-white hover:shadow-[0_2px_12px_rgba(15,23,42,.10)]",
+      className={cn("group relative flex cursor-pointer flex-col rounded-xl p-2 transition-colors hover:bg-white hover:shadow-[0_2px_12px_rgba(15,23,42,.10)] dark:hover:bg-white/5",
         selected && "bg-primary/10 ring-2 ring-primary hover:bg-primary/10")}
       onClick={onClick} onDoubleClick={onDoubleClick} onContextMenu={onContext}
       draggable onDragStart={e => writeDrag(e, { loc, rels: dragRels() })}
       title={f.name}
     >
-      <div className="relative aspect-[5/6] w-full overflow-hidden rounded-lg bg-gradient-to-b from-slate-100 to-slate-200/80 p-3">
+      <div className="relative aspect-[5/6] w-full overflow-hidden rounded-lg bg-gradient-to-b from-slate-100 to-slate-200/80 p-3 dark:from-slate-800 dark:to-slate-900">
         <Thumb loc={loc} rel={rel} f={f} onPages={setPages} />
         {ext && <span className={cn("absolute bottom-2 left-2 rounded px-1.5 py-0.5 text-[10px] font-bold uppercase tracking-wide text-white shadow-sm", TYPE_TAG[ext] || "bg-slate-500")}>{ext}</span>}
         {pages !== null && <span className="absolute bottom-2 right-2 rounded-full bg-slate-900/70 px-2 py-0.5 text-[11px] font-semibold text-white">{pages} {pages === 1 ? "page" : "pages"}</span>}

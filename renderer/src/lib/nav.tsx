@@ -3,7 +3,6 @@ import { createContext, useContext } from "react";
 import type { Loc } from "./dm";
 export type Route =
   | { page: "docs"; folder?: string }
-  | { page: "scans" }
   | { page: "edit"; loc: Loc; rel: string; back: Route }
   | { page: "blank"; folder: string; back: Route }
   | { page: "activity" }

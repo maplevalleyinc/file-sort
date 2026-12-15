@@ -1,28 +1,17 @@
 import { ReactNode, useEffect, useState } from "react";
-import { Activity, Files, RefreshCw, ScanLine, Settings } from "lucide-react";
+import { Activity, Files, RefreshCw, Settings } from "lucide-react";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuLabel, DropdownMenuSeparator, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 import { cn } from "@/lib/utils";
 import { useNav, type Route } from "@/lib/nav";
 import { useCfg } from "@/lib/cfg";
-import { dm, isPdf, useFsChanged } from "@/lib/dm";
+import { dm } from "@/lib/dm";
 import logo from "@/assets/logo.png";
-
-// how many PDFs are waiting in the scanner folder, for the badge on Scan inbox
-export function useScanCount() {
-  const { cfg } = useCfg();
-  const [n, setN] = useState(0);
-  const load = () => { if (!cfg.scanFolder) { setN(0); return; } dm.list("scan", "").then(l => setN(l.files.filter(f => isPdf(f.name)).length)).catch(() => setN(0)); };
-  useEffect(load, [cfg.scanFolder]);
-  useFsChanged(m => { if (m.loc === "scan") load(); });
-  return n;
-}
 
 export function AppLayout({ children }: { children: ReactNode }) {
   const { route, go } = useNav();
   const { cfg } = useCfg();
-  const scans = useScanCount();
-  // only Documents on the rail; Activity, Settings (and the Scan inbox, if a scanner folder is set) are in the menu under your initial
+  // only Documents on the rail; Activity and Settings are in the menu under your initial
   const items: { name: string; page: Route["page"]; icon: typeof Files; badge?: number; to: Route }[] = [
     { name: "Documents", page: "docs", icon: Files, to: { page: "docs", folder: sessionFolder() } },
   ];
@@ -54,9 +43,8 @@ export function AppLayout({ children }: { children: ReactNode }) {
         <DropdownMenu>
           <DropdownMenuTrigger asChild>
             <button className={cn("relative flex h-10 w-10 items-center justify-center rounded-full bg-[hsl(var(--brand-accent))] text-sm font-bold text-[hsl(var(--sidebar-deep))] shadow-sm outline-none ring-offset-2 transition hover:ring-2 hover:ring-primary/40 focus-visible:ring-2 focus-visible:ring-primary",
-              ["activity", "settings", "scans"].includes(route.page) && "ring-2 ring-primary")} title={cfg.name}>
+              ["activity", "settings"].includes(route.page) && "ring-2 ring-primary")} title={cfg.name}>
               {(cfg.name || "?").charAt(0).toUpperCase()}
-              {!!scans && cfg.scanFolder && <span className="absolute -right-1 -top-1 min-w-5 rounded-full bg-orange-500 px-1 text-center text-[11px] font-bold leading-5 text-white">{scans > 99 ? "99+" : scans}</span>}
             </button>
           </DropdownMenuTrigger>
           <DropdownMenuContent side="right" align="end" sideOffset={12} className="w-60">
@@ -65,9 +53,6 @@ export function AppLayout({ children }: { children: ReactNode }) {
               <div className="truncate text-xs text-muted-foreground">{cfg.rootName}</div>
             </DropdownMenuLabel>
             <DropdownMenuSeparator />
-            {cfg.scanFolder && (
-              <DropdownMenuItem onSelect={() => go({ page: "scans" })}><ScanLine className="mr-2 h-4 w-4" />Scan inbox{scans ? <span className="ml-auto rounded-full bg-orange-500 px-1.5 text-[11px] font-bold text-white">{scans}</span> : null}</DropdownMenuItem>
-            )}
             <DropdownMenuItem onSelect={() => go({ page: "activity" })}><Activity className="mr-2 h-4 w-4" />Activity</DropdownMenuItem>
             <DropdownMenuItem onSelect={() => go({ page: "settings" })}><Settings className="mr-2 h-4 w-4" />Settings</DropdownMenuItem>
             <DropdownMenuSeparator />

@@ -25,6 +25,7 @@ contextBridge.exposeInMainWorld("dm", {
   lock: (loc, rel) => call("lock:take", loc, rel),
   unlock: (loc, rel) => call("lock:release", loc, rel),
   activity: () => call("activity:list"),
+  setTheme: t => call("theme:set", t),
   search: (q, folder) => call("search:query", q, folder),
   searchStatus: () => call("search:status"),
   onChanged: fn => { const h = (_e, m) => fn(m); ipcRenderer.on("fs:changed", h); return () => ipcRenderer.removeListener("fs:changed", h); },
