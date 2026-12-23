@@ -26,7 +26,7 @@ let win = null, index = null, watchers = [];
 const files = new Files(() => cfg);
 const heldLocks = new Map();
 let quitting = false;
-const updater = createUpdater({ repo: "maplevalleyinc/file-sort", onStatus: s => send("update:status", s) });     // "loc:rel" -> lock file path
+const updater = createUpdater({ repo: "maplevalleyinc/file-sort", program: "file-sort", title: "FileSort", onStatus: s => send("update:status", s) });     // "loc:rel" -> lock file path
 
 function readCfg() { try { return JSON.parse(fs.readFileSync(CONFIG(), "utf8")); } catch (e) { return null; } }
 function writeCfg(c) { fs.mkdirSync(path.dirname(CONFIG()), { recursive: true }); fs.writeFileSync(CONFIG(), JSON.stringify(c, null, 1)); cfg = c; }
@@ -182,7 +182,7 @@ function buildMenu() {
       { type: "separator" }, { label: "Reload", accelerator: "F5", click: () => win && win.reload() }, { role: "quit", label: "Close" } ] },
     { label: "Edit", submenu: [{ role: "undo" }, { role: "redo" }, { type: "separator" }, { role: "cut" }, { role: "copy" }, { role: "paste" }, { role: "selectAll" }] },
     { label: "View", submenu: [{ role: "zoomIn", label: "Bigger" }, { role: "zoomOut", label: "Smaller" }, { role: "resetZoom", label: "Normal size" }, { type: "separator" }, { role: "togglefullscreen" }, { role: "toggleDevTools", visible: false }] },
-    { label: "Help", submenu: [{ label: "Check for updates…", click: () => updater.check(true) }, { label: "About FileSort", click: () => dialog.showMessageBox(win, { type: "info", title: "FileSort", message: `FileSort ${app.getVersion()}`,
+    { label: "Help", submenu: [{ label: "Check for updates…", click: () => updater.check(true) }, { label: "Update key…", click: () => updater.openKeyWindow(win) }, { label: "About FileSort", click: () => dialog.showMessageBox(win, { type: "info", title: "FileSort", message: `FileSort ${app.getVersion()}`,
       detail: cfg ? `Signed in as ${cfg.name}.\nDocuments folder: ${cfg.root}\nScanner folder: ${cfg.scanFolder || "not set"}` : "" }) }] },
   ]));
 }
