@@ -304,7 +304,7 @@ async function releaseAll() { for (const lp of heldLocks.values()) await files.u
 
 app.on("second-instance", () => { if (!win) { createWindow(); return; } if (win) { if (win.isMinimized()) win.restore(); win.focus(); } });
 app.whenReady().then(() => {
-  registerProtocol(); buildMenu(); createWindow(); updater.start();
+  registerProtocol(); buildMenu(); createWindow(); updater.start(() => win);
   if (cfg && cfg.root) { startWatching(); startIndex(); chooseActivityDir(); }
 });
 app.on("before-quit", e => { if (quitting) return; e.preventDefault(); quitting = true; for (const w of pdfWins.values()) if (!w.isDestroyed()) w.allowClose = true; if (index) index.close(); releaseAll().finally(() => app.quit()); });
