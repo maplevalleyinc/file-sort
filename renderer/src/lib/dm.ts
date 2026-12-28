@@ -5,7 +5,7 @@ export type Listing = { folders: { name: string }[]; files: FileEntry[] };
 export type Cfg = { name: string; root: string; rootName: string; scanFolder: string | null; scanName: string | null; version: string };
 export type SearchHit = { rel: string; name: string; folder: string; isDir: boolean; size?: number; mtime?: number; snippet: string };
 export type SearchStatus = { state: "idle" | "scanning" | "reading" | "ready" | "off"; done: number; total: number; files?: number };
-export type UpdateStatus = { state: "ready" | "none" | "downloading" | "error"; version?: string; message?: string; notes?: string };
+export type UpdateStatus = { state: "ready" | "none" | "downloading" | "error" | "keySaved"; version?: string; message?: string; notes?: string };
 export type ActivityEntry = { at: string; who: string; action: string; file: string; detail: string };
 
 type Bridge = {

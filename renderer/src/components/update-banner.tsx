@@ -11,7 +11,8 @@ export function UpdateBanner() {
   const [hidden, setHidden] = useState(false);
   const [busy, setBusy] = useState(false);
   useEffect(() => dm.onUpdate(s => {
-    if (s.state === "none") toast({ title: "FileSort is up to date", description: `You have version ${s.version}.` });
+    if (s.state === "keySaved") toast({ title: "✓ The update key works and is saved", duration: 5000 });
+    else if (s.state === "none") toast({ title: "FileSort is up to date", description: `You have version ${s.version}.` });
     else if (s.state === "error") toast({ title: "Couldn't check for updates", description: s.message, variant: "destructive" });
     else if (s.state === "downloading") toast({ title: `Downloading FileSort ${s.version}…` });
     else if (s.state === "ready") { setSt(s); setHidden(false); }
